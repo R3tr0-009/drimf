@@ -1,0 +1,48 @@
+name: Build DrimfBrowser EXE
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install PyQt6 PyQt6-WebEngine pyinstaller pillow
+
+      - name: Generate icon if missing
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "icon.ico") -and (Test-Path "make_icon.py")) {
+            python make_icon.py
+          }
+
+      - name: Build EXE with PyInstaller
+        shell: pwsh
+        run: |
+          if (Test-Path "icon.ico") {
+            pyinstaller --noconsole --onefile --icon=icon.ico --add-data "icon.ico;." --name "DrimfBrowser" drimf_browser.py
+          } else {
+            pyinstaller --noconsole --onefile --name "DrimfBrowser" drimf_browser.py
+          }
+
+      - name: Upload EXE artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DrimfBrowser-Windows
+          path: dist/DrimfBrowser.exe
+          retention-days: 14
+          if-no-files-found: error
